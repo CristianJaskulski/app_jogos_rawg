@@ -13,6 +13,7 @@ class Game {
   final String backgroundImage;
   final double rating;
   final String released;
+  final List<String> genres;
 
   Game({
     required this.id,
@@ -20,9 +21,19 @@ class Game {
     required this.backgroundImage,
     required this.rating,
     required this.released,
+    required this.genres,
   });
 
   factory Game.fromJson(Map<String, dynamic> json) {
+    // Mapeia e traduz os gêneros vindos da API
+    List<String> genresList = [];
+    if (json['genres'] != null) {
+      for (var g in json['genres']) {
+        String nameEn = g['name'] ?? '';
+        genresList.add(_translateGenre(nameEn));
+      }
+    }
+
     return Game(
       id: json['id'] ?? 0,
       name: json['name'] ?? 'Jogo sem nome',
@@ -31,7 +42,58 @@ class Game {
           'https://via.placeholder.com/400x200?text=Sem+Imagem',
       rating: (json['rating'] ?? 0).toDouble(),
       released: json['released'] ?? 'N/A',
+      genres: genresList,
     );
+  }
+
+  // Função auxiliar para traduzir os principais gêneros para PT-BR
+  static String _translateGenre(String genre) {
+    switch (genre.toLowerCase()) {
+      case 'action':
+        return 'Ação';
+      case 'adventure':
+        return 'Aventura';
+      case 'rpg':
+        return 'RPG';
+      case 'shooter':
+        return 'Tiro';
+      case 'strategy':
+        return 'Estratégia';
+      case 'indie':
+        return 'Indie';
+      case 'puzzle':
+        return 'Quebra-cabeça';
+      case 'racing':
+        return 'Corrida';
+      case 'sports':
+        return 'Esportes';
+      case 'simulation':
+        return 'Simulação';
+      case 'arcade':
+        return 'Arcade';
+      case 'fighting':
+        return 'Luta';
+      case 'platformer':
+        return 'Plataforma';
+      case 'massively multiplayer':
+        return 'MMO';
+      case 'family':
+        return 'Família';
+      default:
+        return genre; // Mantém o original caso não esteja na lista
+    }
+  }
+
+  // Formata a data de AAAA-MM-DD para DD/MM/AAAA
+  String get formattedReleaseDate {
+    if (released == 'N/A' || !released.contains('-')) return 'N/A';
+    try {
+      final partes = released.split('-');
+      if (partes.length == 3) {
+        return '${partes[2]}/${partes[1]}/${partes[0]}';
+      }
+    } catch (_) {}
+    return released;
   }
 }
 
@@ -77,7 +139,7 @@ class GameApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'RAWG Games',
+      title: 'app_games', // Nome do aplicativo alterado aqui interno
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF121212),
         cardTheme: const CardThemeData(color: Color(0xFF1E1E1E)),
@@ -178,7 +240,8 @@ class _GamesDashboardState extends State<GamesDashboard> {
                           crossAxisCount: 2,
                           crossAxisSpacing: 12.0,
                           mainAxisSpacing: 12.0,
-                          childAspectRatio: 0.75,
+                          childAspectRatio:
+                              0.68, // Ajustado para caber as novas informações
                         ),
                     itemCount: games.length,
                     itemBuilder: (context, index) {
@@ -217,17 +280,30 @@ class _GamesDashboardState extends State<GamesDashboard> {
                                     ),
                                   ),
                                   const SizedBox(height: 4),
+                                  // GÊNEROS DO JOGO
+                                  Text(
+                                    game.genres.isEmpty
+                                        ? 'Gênero: N/A'
+                                        : game.genres.join(', '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.purpleAccent,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 6),
                                   Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
+                                      // DATA DE LANÇAMENTO FORMATADA (DD/MM/AAAA)
                                       Text(
-                                        game.released != 'N/A'
-                                            ? game.released.split('-')[0]
-                                            : 'N/A',
+                                        game.formattedReleaseDate,
                                         style: const TextStyle(
                                           color: Colors.grey,
-                                          fontSize: 12,
+                                          fontSize: 11,
                                         ),
                                       ),
                                       Row(
